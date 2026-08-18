@@ -1,0 +1,146 @@
+<div class="dashboard-stats">
+    <div class="stat-card">
+        <span class="stat-icon">📋</span>
+        <div class="stat-number">{{ orders_count }}</div>
+        <div class="stat-label">Total Orders</div>
+        <div class="stat-subtext">Confirmed: {{ confirmed_orders_count }} • Pending: {{ pending_orders_count }} • Cancelled: {{ cancelled_orders_count }}</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-icon">💰</span>
+        <div class="stat-number">₹{{ "%.0f"|format(total_spent) }}</div>
+        <div class="stat-label">Total Spent (Confirmed)</div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-icon">🛒</span>
+        <div class="stat-number">--</div>
+        <div class="stat-label">Items in Cart</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Quick Actions</h3>
+    </div>
+    <div class="card-body">
+        <div class="d-flex gap-3 flex-wrap">
+            <a href="{{ url_for('main.product_list') }}" class="btn btn-primary">
+                🛒 Browse Products
+            </a>
+            <a href="{{ url_for('cart.view_cart') }}" class="btn btn-success">
+                🛒 View Cart
+            </a>
+            <a href="{{ url_for('trader.my_orders') }}" class="btn btn-secondary">
+                📋 My Orders
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h3>🌾 Products by Farmer</h3>
+    </div>
+    <div class="card-body">
+        {% if farmers %}
+            <div class="products-by-farmer">
+                {% for farmer_data in farmers %}
+                <div class="farmer-column">
+                    <div class="farmer-header">
+                        <div class="farmer-name">{{ farmer_data.farmer.name }}</div>
+                        <div class="farmer-address text-secondary">{{ farmer_data.farmer.address or 'No address provided' }}</div>
+                    </div>
+
+                    <ul class="product-list">
+                        {% for product in farmer_data.products[:6] %}
+                        <li class="product-item">
+                            <div class="product-left">
+                                <a href="{{ url_for('main.product_detail', product_id=product.id) }}">{{ product.name }}</a>
+                                <div class="product-category text-secondary">{{ product.category }}</div>
+                            </div>
+                            <div class="product-right">
+                                <div class="price">₹{{ "%.2f"|format(product.price) }}</div>
+                                <div class="avail text-secondary">{{ product.quantity_available }}</div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if farmer_data.products|length > 6 %}
+                    <div class="mt-2 text-center">
+                        <a href="{{ url_for('main.product_list') }}?farmer={{ farmer_data.farmer.id }}" class="btn btn-secondary btn-sm view-all-link">View All Products from {{ farmer_data.farmer.name }}</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🌱</div>
+                <h4>No Products Available</h4>
+                <p class="text-secondary">Products will appear here once farmers add them.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header">
+        <h3>Recent Orders</h3>
+    </div>
+    <div class="card-body">
+        {% if orders %}
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Bill</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders[:5] %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td>{{ order.created_at.strftime('%d %b %Y') }}</td>
+                            <td>₹{{ "%.2f"|format(order.total_amount) }}</td>
+                            <td>
+                                <span class="badge badge-{{ 'success' if order.status == 'Confirmed' else 'warning' if order.status == 'Pending' else 'danger' }}">
+                                    {{ order.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if order.invoice or order.status == 'Confirmed' %}
+                                    <a href="{{ url_for('orders.view_invoice', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">View Bill</a>
+                                {% else %}
+                                    <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-sm btn-primary">View</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if orders|length > 5 %}
+                <div class="mt-3">
+                    <a href="{{ url_for('trader.my_orders') }}" class="btn btn-secondary">
+                        View All Orders
+                    </a>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="text-center">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🛒</div>
+                <h4>No Orders Yet</h4>
+                <p class="text-secondary">Start shopping to see your order history here.</p>
+                <a href="{{ url_for('main.product_list') }}" class="btn btn-primary">
+                    Browse Products
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>

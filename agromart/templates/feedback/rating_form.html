@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Rate {{ product.name }}{% endblock %}
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header text-center">
+            <h2>⭐ Rate</h2>
+            <p class="text-secondary">Provide a star rating for {{ product.name }}</p>
+        </div>
+
+        <div class="card-body">
+            <div class="product-preview">
+                <div class="product-info">
+                    {% if product.image_filename %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ product.image_filename) }}" alt="{{ product.name }}" class="product-thumb">
+                    {% endif %}
+                    <div>
+                        <h3>{{ product.name }}</h3>
+                        <p class="product-price">₹{{ "%.2f"|format(product.price) }}</p>
+                        <p class="product-category">{{ product.category }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label">⭐ Your Rating</label>
+                    <div class="star-rating">
+                        {% for i in range(1, 6) %}
+                        <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" {% if rating and rating.rating == i %}checked{% endif %}>
+                        <label for="star{{ i }}" title="{{ i }} star">
+                            <i class="fas fa-star"></i>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <small class="form-text">Click on a star to rate this product</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary w-full">
+                        <i class="fas fa-paper-plane"></i>
+                        Submit Rating
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-footer text-center">
+            <a href="{{ url_for('main.product_detail', product_id=product.id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i>
+                Back to Product
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.star-rating {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+}
+
+.star-rating input {
+    display: none;
+}
+
+.star-rating label {
+    cursor: pointer;
+    font-size: 2rem;
+    color: #ddd;
+    transition: color 0.2s;
+    margin: 0 2px;
+}
+
+.star-rating input:checked ~ label,
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+    color: #ffd700;
+}
+
+.product-preview {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+}
+
+.product-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.product-thumb {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.product-info h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2d3748;
+}
+
+.product-price {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #38a169;
+    margin: 0.25rem 0;
+}
+
+.product-category {
+    color: #718096;
+    font-size: 0.9rem;
+    margin: 0;
+}
+</style>
+{% endblock %}

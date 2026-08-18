@@ -1,0 +1,798 @@
+{% extends 'base.html' %}
+{% block title %}Farmer Dashboard{% endblock %}
+
+{% block page_heading %}
+    <h1 class="page-title">🌾 Welcome back, {{ current_user.name }}!</h1>
+    <p class="page-subtitle welcome-subtitle">Manage your farm products and track your agricultural business</p>
+{% endblock %}
+
+{% block content %}
+<div class="farmer-dashboard">
+    <!-- Welcome Header -->
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <div class="welcome-content">
+                <!-- heading moved to page header -->
+                <div class="quick-stats">
+                    <div class="stat-item">
+                        <span class="stat-value">{{ active_products_count }}</span>
+                        <span class="stat-label">Active Products</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">{{ total_orders }}</span>
+                        <span class="stat-label">Confirmed Orders</span>
+                        <div class="stat-subtext">Pending: {{ pending_orders_count }} • Cancelled: {{ cancelled_orders_count }}</div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">₹{{ "%.0f"|format(total_sales) }}</span>
+                        <span class="stat-label">Total Sales (Confirmed)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="{{ url_for('farmer.add_product') }}" class="btn btn-success btn-lg">
+                    <i class="fas fa-plus"></i>
+                    Add Product
+                </a>
+                <a href="{{ url_for('farmer.my_products') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-box"></i>
+                    Manage Products
+                </a>
+                <a href="{{ url_for('farmer.farmer_orders') }}" class="btn btn-info btn-lg">
+                    <i class="fas fa-shopping-cart"></i>
+                    View Orders
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <div class="dashboard-content">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card products">
+                <div class="stat-icon">
+                    <i class="fas fa-seedling"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ products_count }}</div>
+                    <div class="stat-label">Total Products</div>
+                    <div class="stat-subtext">{{ active_products_count }} active</div>
+                </div>
+            </div>
+
+            <div class="stat-card orders">
+                <div class="stat-icon">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ total_orders }}</div>
+                    <div class="stat-label">Orders Received (Confirmed)</div>
+                    <div class="stat-subtext">₹{{ "%.0f"|format(total_sales) }} earned • Pending: {{ pending_orders_count }} • Cancelled: {{ cancelled_orders_count }}</div>
+                </div>
+            </div>
+
+            <div class="stat-card rating">
+                <div class="stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ avg_rating or '--' }}</div>
+                    <div class="stat-label">Average Rating</div>
+                    <div class="stat-subtext">{{ '⭐' * (avg_rating|int if avg_rating else 0) }}</div>
+                </div>
+            </div>
+
+            <div class="stat-card performance">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ "%.1f"|format(avg_order_value) }}</div>
+                    <div class="stat-label">Avg Order Value</div>
+                    <div class="stat-subtext">₹ per order</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity Section -->
+        <div class="activity-section">
+            <div class="activity-grid">
+                <!-- Recent Products -->
+                <div class="activity-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-clock"></i> Recent Products</h3>
+                        <a href="{{ url_for('farmer.my_products') }}" class="view-all">View All</a>
+                    </div>
+                    <div class="card-body">
+                        {% if recent_products %}
+                        <div class="product-list">
+                            {% for product in recent_products %}
+                            <div class="product-item">
+                                <div class="product-image">
+                                    {% if product.image_filename %}
+                                        <img src="{{ url_for('static', filename='uploads/' ~ product.image_filename) }}"
+                                             alt="{{ product.name }}">
+                                    {% else %}
+                                        <div class="no-image">
+                                            <i class="fas fa-image"></i>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="product-info">
+                                    <h4>{{ product.name }}</h4>
+                                    <p class="product-price">₹{{ "%.2f"|format(product.price) }}</p>
+                                    <p class="product-status">
+                                        {% if product.is_active %}
+                                            <span class="status-active">Active</span>
+                                        {% else %}
+                                            <span class="status-inactive">Inactive</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <div class="product-actions">
+                                    <a href="{{ url_for('farmer.edit_product', product_id=product.id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-seedling"></i>
+                            </div>
+                            <h4>No products yet</h4>
+                            <p>Start by adding your first product</p>
+                            <a href="{{ url_for('farmer.add_product') }}" class="btn btn-success">
+                                <i class="fas fa-plus"></i>
+                                Add Product
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Recent Orders -->
+                <div class="activity-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-shopping-bag"></i> Recent Orders</h3>
+                        <a href="{{ url_for('farmer.farmer_orders') }}" class="view-all">View All</a>
+                    </div>
+                    <div class="card-body">
+                        {% if recent_order_items %}
+                        <div class="order-list">
+                            {% for item in recent_order_items %}
+                            <div class="order-item">
+                                <div class="order-icon">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </div>
+                                <div class="order-info">
+                                    <h4>{{ item.product.name }}</h4>
+                                    <p class="order-details">
+                                        {{ item.quantity }} units × ₹{{ "%.2f"|format(item.unit_price) }}
+                                        = ₹{{ "%.2f"|format(item.quantity * item.unit_price) }}
+                                    </p>
+                                    <p class="order-date">
+                                        {{ item.order.created_at.strftime('%b %d, %Y') }}
+                                    </p>
+                                </div>
+                                <div class="order-status">
+                                    <span class="status-{{ item.order.status.lower() }}">
+                                        {{ item.order.status }}
+                                    </span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <h4>No orders yet</h4>
+                            <p>Your products will appear here once sold</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Confirmed Traders -->
+                <div class="activity-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-users"></i> Confirmed Traders</h3>
+                    </div>
+                    <div class="card-body">
+                        {% if confirmed_traders %}
+                        <div class="trader-list">
+                            {% for trader in confirmed_traders %}
+                            <div class="trader-item">
+                                <div class="trader-icon">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div class="trader-info">
+                                    <h4>{{ trader.name }}</h4>
+                                    <p class="trader-details">
+                                        {{ trader.email }}
+                                    </p>
+                                    <p class="trader-address">
+                                        {{ trader.address or 'No address provided' }}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <h4>No confirmed orders yet</h4>
+                            <p>Traders who confirm orders for your products will appear here</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions-card">
+            <div class="card-header">
+                <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+            </div>
+            <div class="card-body">
+                <div class="actions-grid">
+                    <a href="{{ url_for('farmer.add_product') }}" class="action-item">
+                        <div class="action-icon">
+                            <i class="fas fa-plus-circle"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>Add New Product</h4>
+                            <p>List your fresh produce for sale</p>
+                        </div>
+                    </a>
+
+                    <a href="{{ url_for('farmer.my_products') }}" class="action-item">
+                        <div class="action-icon">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>Manage Products</h4>
+                            <p>Edit, update, or remove products</p>
+                        </div>
+                    </a>
+
+                    <a href="{{ url_for('farmer.farmer_orders') }}" class="action-item">
+                        <div class="action-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>View Orders</h4>
+                            <p>Check customer orders and sales</p>
+                        </div>
+                    </a>
+
+                    <a href="{{ url_for('main.index') }}" class="action-item" target="_blank">
+                        <div class="action-icon">
+                            <i class="fas fa-store"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>Visit Marketplace</h4>
+                            <p>See how customers view your products</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.farmer-dashboard {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+}
+
+.dashboard-header {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    padding: 3rem 2rem;
+    margin-bottom: 2rem;
+    border-radius: 0 0 2rem 2rem;
+    box-shadow: 0 8px 32px rgba(16, 185, 129, 0.2);
+}
+
+.welcome-section {
+    max-width: var(--page-max-width);
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+}
+
+.welcome-content h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: white;
+}
+
+.welcome-subtitle {
+    font-size: 1.1rem;
+    opacity: 0.9;
+    margin-bottom: 1.5rem;
+}
+
+.quick-stats {
+    display: flex;
+    gap: 2rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 800;
+    color: white;
+}
+
+.stat-label {
+    font-size: 1rem;
+    opacity: 0.8;
+}
+
+.header-actions {
+    display: flex;
+    gap: 1rem;
+    flex-shrink: 0;
+}
+
+.dashboard-content {
+    max-width: var(--page-max-width);
+    margin: -2rem auto 2rem;
+    padding: 0 2rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card.products {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border-left: 4px solid #10b981;
+}
+
+.stat-card.orders {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-left: 4px solid #f59e0b;
+}
+
+.stat-card.rating {
+    background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);
+    border-left: 4px solid #ea580c;
+}
+
+.stat-card.performance {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    border-left: 4px solid #0284c7;
+}
+
+.stat-icon {
+    font-size: 2rem;
+    opacity: 0.8;
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-subtext {
+    font-size: 1rem;
+    color: var(--text-light);
+}
+
+.activity-section {
+    margin-bottom: 2rem;
+}
+
+.activity-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.activity-card {
+    background: white;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.view-all {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.view-all:hover {
+    text-decoration: underline;
+}
+
+.card-body {
+    padding: 1.5rem;
+}
+
+.product-list, .order-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.product-item, .order-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-tertiary);
+    border-radius: 0.5rem;
+    transition: background 0.3s ease;
+}
+
+.product-item:hover, .order-item:hover {
+    background: var(--bg-secondary);
+}
+
+.product-image {
+    width: 60px;
+    height: 60px;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.no-image {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-light);
+}
+
+.product-info {
+    flex: 1;
+}
+
+.product-info h4 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.product-price {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-bottom: 0.25rem;
+}
+
+.product-status .status-active {
+    color: #10b981;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.product-status .status-inactive {
+    color: #ef4444;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.product-actions {
+    flex-shrink: 0;
+}
+
+.order-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--primary-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.order-info {
+    flex: 1;
+}
+
+.order-info h4 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.order-details {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.order-date {
+    font-size: 0.8rem;
+    color: var(--text-light);
+}
+
+.order-status .status-pending {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.order-status .status-confirmed {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.order-status .status-cancelled {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.order-status span {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-secondary);
+}
+
+.empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-state h4 {
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+.quick-actions-card {
+    background: white;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+}
+
+.actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.action-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: var(--bg-tertiary);
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: all 0.3s ease;
+}
+
+.action-item:hover {
+    background: var(--primary-light);
+    color: var(--primary-color);
+    transform: translateY(-2px);
+}
+
+.action-icon {
+    width: 50px;
+    height: 50px;
+    background: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.action-content h4 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.action-content p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+    .welcome-section {
+        flex-direction: column;
+        text-align: center;
+        gap: 1.5rem;
+    }
+
+    .welcome-content h1 {
+        font-size: 2rem;
+    }
+
+    .quick-stats {
+        justify-content: center;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .activity-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .actions-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-content {
+        margin-top: -1rem;
+        padding: 0 1rem;
+    }
+
+    .dashboard-header {
+        padding: 2rem 1rem;
+        border-radius: 0 0 1rem 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .welcome-content h1 {
+        font-size: 1.75rem;
+    }
+
+    .stat-card {
+        padding: 1rem;
+    }
+
+    .stat-number {
+        font-size: 1.5rem;
+    }
+
+    .activity-card, .quick-actions-card {
+        margin-bottom: 1rem;
+    }
+}
+
+/* Compact layout tweaks for denser farmer dashboard */
+.farmer-dashboard {
+    font-size: 0.95rem; /* slightly smaller overall */
+}
+
+.dashboard-header {
+    padding: 2rem 1.5rem; /* reduce header vertical padding */
+}
+
+.welcome-content h1 {
+    font-size: 1.5rem; /* smaller main heading */
+}
+
+.welcome-subtitle {
+    font-size: 0.98rem;
+}
+
+.stat-value, .stat-number {
+    font-size: 1.6rem; /* reduce stat sizes */
+}
+
+.stat-label {
+    font-size: 0.95rem;
+}
+
+.product-info h4, .order-info h4, .action-content h4 {
+    font-size: 0.95rem;
+}
+
+.card-header h3 {
+    font-size: 1.1rem;
+}
+
+.product-item, .order-item, .action-item {
+    padding: 0.75rem; /* tighter item padding */
+}
+
+.header-actions .btn-lg {
+    padding: 0.6rem 1rem; /* smaller large buttons */
+    min-height: 44px;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 480px) {
+    .welcome-content h1 { font-size: 1.4rem; }
+    .stat-number { font-size: 1.35rem; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+
+{% block page_heading %}
+    <h1 class="page-title">Welcome to AgroMart</h1>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <h2>Welcome to AgroMart</h2>
+        <p>Connecting farmers directly with traders for fair and transparent trade. Discover fresh, locally-sourced agricultural products.</p>
+        <div class="hero-actions">
+            <a href="{{ url_for('main.product_list') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-shopping-cart"></i>
+                Browse Products
+            </a>
+            {% if not current_user.is_authenticated %}
+                <a href="{{ url_for('auth.register_trader') }}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-seedling"></i>
+                    Join as Farmer
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Statistics Section -->
+<section class="stats-section">
+    <div class="container wide-container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>500+</h3>
+                    <p>Happy Farmers</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-store"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>200+</h3>
+                    <p>Trader Partners</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-box"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>1000+</h3>
+                    <p>Fresh Products</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>4.8</h3>
+                    <p>Average Rating</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="featured-section">
+    <div class="container wide-container">
+        <div class="section-header text-center">
+            <h2>Featured Products</h2>
+            <p class="text-secondary">Fresh from local farms to your table</p>
+        </div>
+
+        {% if products %}
+        <div class="product-carousel featured-carousel" aria-label="Featured products carousel">
+            <button class="carousel-control prev" aria-label="Previous featured">◀</button>
+            <div class="carousel-track-wrapper">
+                <div class="carousel-track">
+                    {% for product in products %}
+                    <div class="carousel-item">
+                        <div class="product-card card compact">
+                            {% if product.image_filename %}
+                                <img src="{{ url_for('static', filename='uploads/' ~ product.image_filename) }}"
+                                     alt="{{ product.name }}" class="product-image">
+                            {% else %}
+                                <div class="product-image" style="background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary)); display: flex; align-items: center; justify-content: center; font-size: 2rem;">
+                                    🥕
+                                </div>
+                            {% endif %}
+
+                            <div class="product-content">
+                                <h3 class="product-title">
+                                    <a href="{{ url_for('main.product_detail', product_id=product.id) }}">{{ product.name }}</a>
+                                </h3>
+
+                                <div class="product-price">₹{{ "%.2f"|format(product.price) }}</div>
+
+                                <div class="product-actions mt-2">
+                                    <a href="{{ url_for('main.product_detail', product_id=product.id) }}" class="btn btn-primary btn-sm">View</a>
+                                    {% if current_user.is_authenticated and current_user.is_trader %}
+                                        <form method="POST" action="{{ url_for('cart.add_to_cart', product_id=product.id) }}" class="d-inline">                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">                                            <button type="submit" class="btn btn-success btn-sm">Add</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <button class="carousel-control next" aria-label="Next featured">▶</button>
+        </div>
+        <script src="{{ url_for('static', filename='js/carousel.js') }}"></script>
+    {% else %}
+    <div class="card text-center">
+        <div class="card-body">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🌱</div>
+            <h3>No Products Available</h3>
+            <p class="text-secondary">Check back soon! Farmers are adding fresh products regularly.</p>
+            {% if current_user.is_authenticated and current_user.is_farmer %}
+                <a href="{{ url_for('farmer.add_product') }}" class="btn btn-primary">
+                    Add Your First Product
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+<!-- Category-wise Product Sections -->
+{% for category, category_products in categorized_products.items() %}
+<section class="category-section mt-5">
+    <div class="category-header">
+        <div class="category-icon">
+            {% if category == 'Vegetables' %}🥕
+            {% elif category == 'Fruits' %}🍎
+            {% elif category == 'Grains' %}🌾
+            {% else %}🛒{% endif %}
+        </div>
+        <div class="category-info">
+            <h2>{{ category }}</h2>
+            <p>Fresh {{ category.lower() }} from local farmers</p>
+        </div>
+        <a href="{{ url_for('main.product_list', category=category) }}" class="btn btn-outline-primary">
+            View All {{ category }}
+        </a>
+    </div>
+
+    <div class="product-grid">
+        {% for product in category_products %}
+        <div class="product-card card">
+            {% if product.image_filename %}
+                <img src="{{ url_for('static', filename='uploads/' ~ product.image_filename) }}"
+                     alt="{{ product.name }}" class="product-image">
+            {% else %}
+                <div class="product-image" style="background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary)); display: flex; align-items: center; justify-content: center; font-size: 3rem;">
+                    {% if category == 'Vegetables' %}🥕
+                    {% elif category == 'Fruits' %}🍎
+                    {% elif category == 'Grains' %}🌾
+                    {% else %}🛒{% endif %}
+                </div>
+            {% endif %}
+
+            <div class="product-content">
+                <h3 class="product-title">
+                    <a href="{{ url_for('main.product_detail', product_id=product.id) }}">{{ product.name }}</a>
+                </h3>
+
+                <div class="product-meta">
+                    {% if product.average_rating %}
+                        <div class="product-rating">
+                            ⭐ {{ "%.1f"|format(product.average_rating) }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="product-price">
+                    ₹{{ "%.2f"|format(product.price) }}
+                </div>
+
+                <div class="product-actions mt-3">
+                    <a href="{{ url_for('main.product_detail', product_id=product.id) }}"
+                       class="btn btn-primary btn-sm">
+                        View Details
+                    </a>
+                    {% if current_user.is_authenticated and current_user.is_trader %}
+                        <form method="POST" action="{{ url_for('cart.add_to_cart', product_id=product.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-success btn-sm">
+                                Add to Cart
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endfor %}
+
+{% if not current_user.is_authenticated %}
+<!-- Features Section -->
+<section class="features-section">
+    <div class="container">
+        <div class="section-header text-center">
+            <h2>Why Choose AgroMart?</h2>
+            <p class="text-secondary">Experience the future of agricultural trading</p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-handshake"></i>
+                </div>
+                <h3>Direct Connection</h3>
+                <p>Connect directly with farmers and traders, eliminating middlemen for fair pricing.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-leaf"></i>
+                </div>
+                <h3>Fresh & Local</h3>
+                <p>Get access to the freshest produce from local farms, supporting your community.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h3>Quality Assured</h3>
+                <p>All products are verified and rated by our community for guaranteed quality.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-truck"></i>
+                </div>
+                <h3>Fast Delivery</h3>
+                <p>Reliable delivery services ensure your fresh produce reaches you on time.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-mobile-alt"></i>
+                </div>
+                <h3>Easy to Use</h3>
+                <p>User-friendly platform designed for both farmers and traders.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+                <h3>Best Prices</h3>
+                <p>Competitive pricing with transparent transactions and no hidden fees.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section">
+    <div class="container wide-container text-center">
+        <h2>Ready to Get Started?</h2>
+        <p>Join thousands of farmers and traders already using AgroMart</p>
+        <div class="cta-actions">
+            <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-user-plus"></i>
+                Join as Farmer
+            </a>
+            <a href="{{ url_for('auth.register_trader') }}" class="btn btn-secondary btn-lg">
+                <i class="fas fa-store"></i>
+                Join as Trader
+            </a>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

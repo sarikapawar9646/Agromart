@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Trader Registration{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header text-center">
+            <h2>🛒 Join as a Trader</h2>
+            <p class="text-secondary">Access fresh, local produce directly from farmers</p>
+        </div>
+
+        <div class="card-body">
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="name">👤 Full Name</label>
+                        <input type="text" id="name" name="name" class="form-control"
+                               placeholder="Enter your full name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="email">📧 Email Address</label>
+                        <input type="email" id="email" name="email" class="form-control"
+                               placeholder="Enter your email address" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="phone">📱 Phone Number</label>
+                        <input type="tel" id="phone" name="phone" class="form-control"
+                               placeholder="Enter your phone number">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="address">🏪 Business Address</label>
+                        <textarea id="address" name="address" class="form-control"
+                                  placeholder="Enter your business address" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="password">🔒 Password</label>
+                        <input type="password" id="password" name="password" class="form-control"
+                               placeholder="Create a strong password" required>
+                        <small class="form-text">Minimum 6 characters with letters and numbers</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="confirm">🔒 Confirm Password</label>
+                        <input type="password" id="confirm" name="confirm" class="form-control"
+                               placeholder="Confirm your password" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary w-full">
+                        🛒 Create Trader Account
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-footer text-center">
+            <p class="mb-2">Already have an account?</p>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm">
+                🔐 Sign In
+            </a>
+            <p class="mt-2 mb-2">Want to sell products instead?</p>
+            <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-success btn-sm">
+                🌾 Register as Farmer
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

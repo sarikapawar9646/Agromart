@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Farmer Approvals{% endblock %}
+
+{% block page_heading %}
+  {% set page_title = 'Pending Farmer Approvals' %}
+{% endblock %}
+
+{% block content %}
+  <section>
+    <div class="card">
+      <h2>Pending Farmer Registrations</h2>
+      {% if farmers and farmers|length > 0 %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Village</th>
+              <th>Taluka</th>
+              <th>District</th>
+              <th>Registered</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in farmers %}
+            <tr>
+              <td>{{ f.name }}</td>
+              <td>{{ f.email }}</td>
+              <td>{{ f.village }}</td>
+              <td>{{ f.taluka }}</td>
+              <td>{{ f.district }}</td>
+              <td>{{ f.created_at.strftime('%Y-%m-%d') if f.created_at else '' }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin.approve_farmer', user_id=f.id) }}" style="display:inline">
+                  <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.reject_farmer', user_id=f.id) }}" style="display:inline; margin-left:8px">
+                  <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>No pending farmers at the moment.</p>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

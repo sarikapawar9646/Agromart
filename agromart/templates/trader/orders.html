@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<div class="container wide-container">
+    <div class="page-header">
+        <h1>My Orders</h1>
+        <p>Orders placed by you</p>
+    </div>
+
+    <div class="table-container">
+        <table class="table full-orders-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Bill No</th>
+                    <th>Date</th>
+                    <th>Farmer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Bill</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>{{ order.id }}</td>
+                    <td>{% if order.invoice %}{{ order.invoice.bill_number }}{% else %}&mdash;{% endif %}</td>
+                    <td>{{ order.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        {%- set first_farmer = order.items[0].product.farmer if order.items else None -%}
+                        {%- set multiple = false -%}
+                        {%- for item in order.items -%}
+                            {%- if item.product and item.product.farmer and first_farmer and item.product.farmer.id != first_farmer.id -%}
+                                {%- set multiple = true -%}
+                            {%- endif -%}
+                        {%- endfor -%}
+
+                        {%- if not first_farmer -%}
+                            &mdash;
+                        {%- elif multiple -%}
+                            Multiple farmers
+                        {%- else -%}
+                            {{ first_farmer.name }}<div class="muted">{{ first_farmer.email }}</div>
+                        {%- endif -%}
+                    </td>
+                    <td>{{ order.items|length }}</td>
+                    <td>
+                        {% if order.invoice %}
+                            ₹{{ "%.2f"|format(order.invoice.total) }}
+                        {% else %}
+                            ₹{{ "%.2f"|format(order.total_amount) }}
+                        {% endif %}
+                    </td>
+                    <td>{{ order.status }}</td>
+                    <td>
+                        {% if order.invoice or order.status == 'Confirmed' %}
+                        <a href="{{ url_for('orders.view_invoice', order_id=order.id) }}" class="btn btn-sm btn-outline-primary btn-view-bill">View Bill</a>
+                        {% endif %}
+
+                        {% if order.status == 'Pending' %}
+                        <form method="post" action="{{ url_for('orders.cancel_order', order_id=order.id) }}" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Cancel this order?')">Cancel</button>
+                        </form>
+                        {% else %}
+                        {% if not order.invoice %}&mdash;{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

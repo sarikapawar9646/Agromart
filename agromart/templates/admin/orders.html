@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}All Orders{% endblock %}
+
+{% block content %}
+<div class="container wide-container">
+    <div class="page-header">
+        <h1>All Orders</h1>
+        <p>Manage all orders in the system</p>
+    </div>
+
+    <div class="table-container">
+        <table class="table full-orders-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Bill No</th>
+                    <th>Date</th>
+                    <th>Trader</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Bill</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>{{ order.id }}</td>
+                    <td>{% if order.invoice %}{{ order.invoice.bill_number }}{% else %}&mdash;{% endif %}</td>
+                    <td>{{ order.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ order.trader.name }}<div class="muted">{{ order.trader.email }}</div></td>
+                    <td>{{ order.items|length }}</td>
+                    <td>
+                        {% if order.invoice %}
+                            ₹{{ "%.2f"|format(order.invoice.total) }}
+                        {% else %}
+                            ₹{{ "%.2f"|format(order.total_amount) }}
+                        {% endif %}
+                    </td>
+                    <td>{{ order.status }}</td>
+                    <td>
+                        {% if order.invoice or order.status == 'Confirmed' %}
+                            <a href="{{ url_for('orders.view_invoice', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">View Bill</a>
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                        <!--<a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-sm btn-primary">View Details</a>-->
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/orders.js') }}"></script>
+{% endblock %}

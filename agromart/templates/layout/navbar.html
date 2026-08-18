@@ -1,0 +1,38 @@
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="navbar-container">
+        <a href="{{ url_for('main.index') }}" class="navbar-brand" aria-label="Go to homepage">
+            AgroMart
+        </a>
+
+        <ul class="nav-menu">
+            <li><a href="{{ url_for('main.product_list') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('main.') else '' }}" {% if request.endpoint and request.endpoint.startswith('main.') %}aria-current="page"{% endif %}>🛒 Products</a></li>
+            {% if current_user.is_authenticated %}
+                {% if current_user.is_farmer %}
+                    <li><a href="{{ url_for('farmer.dashboard') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('farmer.') else '' }}" {% if request.endpoint and request.endpoint.startswith('farmer.') %}aria-current="page"{% endif %}>👨‍🌾 Farmer Dashboard</a></li>
+                    <li><a href="{{ url_for('farmer.my_products') }}" class="{{ 'active' if request.endpoint == 'farmer.my_products' else '' }}" {% if request.endpoint == 'farmer.my_products' %}aria-current="page"{% endif %}>📦 My Products</a></li>
+                {% elif current_user.is_trader %}
+                    <li><a href="{{ url_for('trader.dashboard') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('trader.') else '' }}" {% if request.endpoint and request.endpoint.startswith('trader.') %}aria-current="page"{% endif %}>🛍️ Trader Dashboard</a></li>
+                    <li><a href="{{ url_for('cart.view_cart') }}" class="{{ 'active' if request.endpoint == 'cart.view_cart' else '' }}" {% if request.endpoint == 'cart.view_cart' %}aria-current="page"{% endif %}>🛒 Cart</a></li>
+                    <li><a href="{{ url_for('trader.my_orders') }}" class="{{ 'active' if request.endpoint == 'trader.my_orders' else '' }}" {% if request.endpoint == 'trader.my_orders' %}aria-current="page"{% endif %}>📋 My Orders</a></li>
+                {% elif current_user.is_admin %}
+                    <li><a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('admin.') else '' }}" {% if request.endpoint and request.endpoint.startswith('admin.') %}aria-current="page"{% endif %}>⚙️ Admin</a></li>
+                {% endif %}
+
+                <li class="user-menu">
+                    <button class="user-menu-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu-{{ current_user.id }}">
+                        <span class="sr-only">User menu</span>
+                        👤 {{ current_user.name }}
+                        <span aria-hidden="true">▼</span>
+                    </button>
+                    <div id="user-menu-{{ current_user.id }}" class="user-menu-dropdown" role="menu" aria-hidden="true">
+                        <a role="menuitem" href="{{ url_for('auth.logout') }}">🚪 Logout</a>
+                    </div>
+                </li>
+            {% else %}
+                <li><a href="{{ url_for('auth.login') }}" class="{{ 'active' if request.endpoint == 'auth.login' else '' }}" {% if request.endpoint == 'auth.login' %}aria-current="page"{% endif %}>🔐 Login</a></li>
+                <li><a href="{{ url_for('auth.register_farmer') }}" class="{{ 'active' if request.endpoint == 'auth.register_farmer' else '' }}" {% if request.endpoint == 'auth.register_farmer' %}aria-current="page"{% endif %}>🌾 Register as Farmer</a></li>
+                <li><a href="{{ url_for('auth.register_trader') }}" class="{{ 'active' if request.endpoint == 'auth.register_trader' else '' }}" {% if request.endpoint == 'auth.register_trader' %}aria-current="page"{% endif %}>🛒 Register as Trader</a></li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>

@@ -1,0 +1,973 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - AgroMart{% endblock %}
+
+{% block content %}
+<div class="admin-dashboard">
+    <!-- Welcome Header -->
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <div class="welcome-content">
+                <h1>⚙️ Admin Dashboard</h1>
+                <p class="welcome-subtitle">Comprehensive platform management and analytics</p>
+                <div class="quick-stats">
+                    <div class="stat-item">
+                        <span class="stat-value">{{ users_count }}</span>
+                        <span class="stat-label">Total Users</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">{{ orders_count }}</span>
+                        <span class="stat-label">Total Orders</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">₹{{ "%.0f"|format(total_revenue) }}</span>
+                        <span class="stat-label">Total Revenue</span>
+                        <div class="stat-subtext">Confirmed: ₹{{ "%.0f"|format(confirmed_revenue) }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <a href="{{ url_for('admin.users') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-users"></i>
+                    Manage Users
+                </a>
+                <a href="{{ url_for('admin.products') }}" class="btn btn-success btn-lg">
+                    <i class="fas fa-boxes"></i>
+                    Manage Products
+                </a>
+                <a href="{{ url_for('admin.farmers') if False else url_for('admin.pending_farmers') }}" class="btn btn-warning btn-lg">
+                    <i class="fas fa-user-check"></i>
+                    Pending Farmers
+                </a>
+                <a href="{{ url_for('admin.orders') }}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-clipboard-list"></i>
+                    View Orders
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <div class="dashboard-content">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <!-- User Statistics -->
+            <div class="stat-card users">
+                <div class="stat-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ users_count }}</div>
+                    <div class="stat-label">Total Users</div>
+                    <div class="stat-subtext">{{ active_users_count }} active</div>
+                </div>
+            </div>
+
+            <div class="stat-card farmers">
+                <div class="stat-icon">
+                    <i class="fas fa-tractor"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ farmers_count }}</div>
+                    <div class="stat-label">Farmers</div>
+                    <div class="stat-subtext">{{ active_farmers_count }} active</div>
+                </div>
+            </div>
+
+            <div class="stat-card traders">
+                <div class="stat-icon">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ traders_count }}</div>
+                    <div class="stat-label">Traders</div>
+                    <div class="stat-subtext">{{ active_traders_count }} active</div>
+                </div>
+            </div>
+
+            <!-- Product Statistics -->
+            <div class="stat-card products">
+                <div class="stat-icon">
+                    <i class="fas fa-seedling"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ products_count }}</div>
+                    <div class="stat-label">Total Products</div>
+                    <div class="stat-subtext">{{ active_products_count }} active</div>
+                </div>
+            </div>
+
+            <!-- Order Statistics -->
+            <div class="stat-card orders">
+                <div class="stat-icon">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ orders_count }}</div>
+                    <div class="stat-label">Total Orders</div>
+                    <div class="stat-subtext">{{ recent_orders_count }} this month</div>
+                </div>
+            </div>
+
+            <!-- Revenue Statistics -->
+            <div class="stat-card revenue">
+                <div class="stat-icon">
+                    <i class="fas fa-rupee-sign"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">₹{{ "%.0f"|format(total_revenue) }}</div>
+                    <div class="stat-label">Total Revenue</div>
+                    <div class="stat-subtext">Platform earnings</div>
+                </div>
+            </div>
+
+            <!-- Rating Statistics -->
+            <div class="stat-card rating">
+                <div class="stat-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ avg_rating }}</div>
+                    <div class="stat-label">Average Rating</div>
+                    <div class="stat-subtext">{{ '⭐' * (avg_rating|int if avg_rating else 0) }}</div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="stat-card activity">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ recent_users_count }}</div>
+                    <div class="stat-label">New Users (30d)</div>
+                    <div class="stat-subtext">{{ recent_products_count }} new products</div>
+                </div>
+            </div>
+        </div>
+
+       
+                <!-- Order Status Distribution -->
+                <div class="report-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-pie-chart"></i> Order Status Distribution</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="status-distribution">
+                            {% for status_data in order_status_counts %}
+                            <div class="status-item">
+                                <div class="status-info">
+                                    <span class="status-name">{{ status_data.status }}</span>
+                                    <span class="status-count">{{ status_data.count }}</span>
+                                </div>
+                                <div class="status-bar">
+                                    <div class="status-fill {{ status_data.status.lower() }}"
+                                         style="width: {{ (status_data.count / orders_count * 100) if orders_count > 0 else 0 }}%"></div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Revenue Pie Chart -->
+        <div class="reports-section">
+            <div class="report-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-pie"></i> Monthly Revenue Distribution</h3>
+                </div>
+                <div class="card-body">
+                    <div style="height:300px; max-height:400px;">
+                        <canvas id="monthlyRevenuePie" aria-label="Monthly revenue distribution pie chart" style="height:100%; width:100%; display:block;"></canvas>
+                    </div>
+                    <div style="margin-top:0.75rem; display:flex; gap:0.5rem; align-items:center;">
+                        <button id="exportMonthlyRevenueCsv" class="btn btn-sm btn-secondary" type="button" aria-label="Export monthly revenue CSV">Export CSV</button>
+                        <small class="text-muted">Export month-wise revenue for offline analysis</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Performers Section -->
+        <div class="performers-section">
+            <div class="performers-grid">
+                <!-- Top Farmers -->
+                <div class="performer-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-trophy"></i> Top Performing Farmers</h3>
+                    </div>
+                    <div class="card-body">
+                        {% if top_farmers %}
+                        <div class="performer-list">
+                            {% for farmer in top_farmers %}
+                            <div class="performer-item">
+                                <div class="performer-info">
+                                    <h4>{{ farmer.name }}</h4>
+                                    <p class="performer-email">{{ farmer.email }}</p>
+                                    <p class="performer-stats">
+                                        {{ farmer.products_count }} products • ₹{{ "%.0f"|format(farmer.total_revenue or 0) }} revenue
+                                    </p>
+                                </div>
+                                <div class="performer-rank">
+                                    #{{ loop.index }}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <h4>No farmer data yet</h4>
+                            <p>Farmers will appear here once they start selling products</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Top Products -->
+                <div class="performer-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-star"></i> Best Selling Products</h3>
+                    </div>
+                    <div class="card-body">
+                        {% if top_products %}
+                        <div class="performer-list">
+                            {% for product in top_products %}
+                            <div class="performer-item">
+                                <div class="performer-info">
+                                    <h3>{{ product.name }}</h3>
+                                    <p class="performer-email">by {{ product.farmer_name }}</p>
+                                    <p class="performer-stats">
+                                        {{ product.total_sold }} units sold • ₹{{ "%.0f"|format(product.total_revenue or 0) }} revenue
+                                    </p>
+                                </div>
+                                <div class="performer-rank">
+                                    #{{ loop.index }}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-box"></i>
+                            </div>
+                            <h4>No sales data yet</h4>
+                            <p>Products will appear here once orders are placed</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity Feed -->
+        <div class="activity-card">
+            <div class="card-header">
+                <h3><i class="fas fa-clock"></i> Recent Activity</h3>
+                <a href="{{ url_for('admin.orders') }}" class="view-all">View All Orders</a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                <div class="activity-list">
+                    {% for order in recent_orders %}
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="activity-info">
+                            <h4>Order #{{ order.id }}</h4>
+                            <p class="activity-details">
+                                {{ order.trader.name }} • ₹{{ "%.2f"|format(order.total_amount) }}
+                            </p>
+                            <p class="activity-date">
+                                {{ order.created_at.strftime('%b %d, %Y at %I:%M %p') }}
+                            </p>
+                        </div>
+                        <div class="activity-status">
+                            <span class="status-{{ order.status.lower() }}">
+                                {{ order.status }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <h4>No recent orders</h4>
+                    <p>Recent orders will appear here</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmed Orders Section -->
+    <div class="activity-card">
+        <div class="card-header">
+            <h3><i class="fas fa-check-circle"></i> Recent Confirmed Orders</h3>
+        </div>
+        <div class="card-body">
+            {% if confirmed_orders %}
+            <div class="activity-list">
+                {% for order in confirmed_orders %}
+                <div class="activity-item">
+                    <div class="activity-icon">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div class="activity-info">
+                        <h4>Order #{{ order.id }}</h4>
+                        <p class="activity-details">
+                            Trader: {{ order.trader.name }} • ₹{{ "%.2f"|format(order.total_amount) }}
+                        </p>
+                        <p class="activity-details">
+                            Farmers: {% for item in order.items %}{{ item.product.farmer.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+                        </p>
+                        <p class="activity-date">
+                            Confirmed: {{ order.updated_at.strftime('%b %d, %Y at %I:%M %p') }}
+                        </p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h4>No confirmed orders yet</h4>
+                <p>Confirmed orders will appear here</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.admin-dashboard {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+}
+
+.dashboard-header {
+    background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+    color: white;
+    padding: 3rem 2rem;
+    margin-bottom: 2rem;
+    border-radius: 0 0 2rem 2rem;
+    box-shadow: 0 8px 32px rgba(59, 130, 246, 0.2);
+}
+
+.welcome-section {
+    max-width: var(--page-max-width);
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+}
+
+.welcome-content h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: white;
+}
+
+.welcome-subtitle {
+    font-size: 1.8rem;
+    opacity: 0.9;
+    margin-bottom: 1.5rem;
+}
+
+.quick-stats {
+    display: flex;
+    gap: 2rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: white;
+}
+
+.stat-label {
+    font-size: 1.9rem;
+    opacity: 1.8;
+}
+
+.header-actions {
+    display: flex;
+    gap: 1rem;
+    flex-shrink: 0;
+}
+
+.dashboard-content {
+    max-width: var(--page-max-width);
+    margin: -2rem auto 2rem;
+    padding: 0 2rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card.users {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    border-left: 4px solid #3b82f6;
+}
+
+.stat-card.farmers {
+    background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+    border-left: 4px solid #10b981;
+}
+
+.stat-card.traders {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-left: 4px solid #f59e0b;
+}
+
+.stat-card.products {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    border-left: 4px solid #0284c7;
+}
+
+.stat-card.orders {
+    background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+    border-left: 4px solid #8b5cf6;
+}
+
+.stat-card.revenue {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border-left: 4px solid #059669;
+}
+
+.stat-card.rating {
+    background: linear-gradient(135deg, #fff7ed 0%, #fed7aa 100%);
+    border-left: 4px solid #ea580c;
+}
+
+.stat-card.activity {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-left: 4px solid #64748b;
+}
+
+.stat-icon {
+    font-size: 2rem;
+    opacity: 0.8;
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 1.5rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-subtext {
+    font-size: 1.2rem;
+    color: var(--text-light);
+}
+
+.reports-section {
+    margin-bottom: 2rem;
+}
+
+.reports-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.report-card {
+    background: white;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+}
+
+.card-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.view-all {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.view-all:hover {
+    text-decoration: underline;
+}
+
+.card-body {
+    padding: 3rem;
+}
+
+.revenue-chart {
+    display: flex;
+    align-items: end;
+    gap: 1rem;
+    height: 200px;
+    padding: 1rem 0;
+}
+
+.chart-bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bar {
+    width: 100%;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-radius: 0.25rem 0.25rem 0 0;
+    position: relative;
+    min-height: 20px;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem;
+}
+
+.bar-value {
+    position: absolute;
+    top: -1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.bar-label {
+    font-size: 1.05rem;
+    color: var(--text-secondary);
+    text-align: center;
+} 
+
+.status-distribution {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.status-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.status-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.status-count {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.status-bar {
+    height: 8px;
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.status-fill.pending {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.status-fill.confirmed {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+.status-fill.cancelled {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+.performers-section {
+    margin-bottom: 2rem;
+}
+
+.performers-grid {
+    display: grid;
+    grid-template-columns: 5fr 5fr;
+    gap: 1.5rem;
+}
+
+.performer-card {
+    background: white;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+}
+
+.performer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.performer-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-tertiary);
+    border-radius: 0.5rem;
+    transition: background 0.3s ease;
+}
+
+.performer-item:hover {
+    background: var(--bg-secondary);
+}
+
+.performer-info {
+    flex: 1;
+}
+
+.performer-info h4 {
+    margin: 0 0 0.25rem 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.performer-email {
+    margin: 0 0 0.25rem 0;
+    font-size: 1.4rem;
+    color: var(--text-secondary);
+}
+
+.performer-stats {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-light);
+}
+
+.performer-rank {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.activity-card {
+    background: white;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+}
+
+.activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-tertiary);
+    border-radius: 0.5rem;
+    transition: background 0.3s ease;
+}
+
+.activity-item:hover {
+    background: var(--bg-secondary);
+}
+
+.activity-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--primary-light);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.activity-info {
+    flex: 1;
+}
+
+.activity-info h4 {
+    margin: 0 0 0.25rem 0;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.activity-details {
+    font-size: 1.5rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.activity-date {
+    font-size: 0.8rem;
+    color: var(--text-light);
+}
+
+.activity-status .status-pending {
+    background: #fef3c7;
+    color: #d97706;
+}
+
+.activity-status .status-confirmed {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.activity-status .status-cancelled {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.activity-status span {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-secondary);
+}
+
+.empty-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-state h4 {
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+    .welcome-section {
+        flex-direction: column;
+        text-align: center;
+        gap: 1.5rem;
+    }
+
+    .welcome-content h1 {
+        font-size: 2rem;
+    }
+
+    .quick-stats {
+        justify-content: center;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .reports-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .performers-grid {
+        grid-template-columns: 5fr;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-content {
+        margin-top: -1rem;
+        padding: 0 1rem;
+    }
+
+    .dashboard-header {
+        padding: 2rem 1rem;
+        border-radius: 0 0 1rem 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .welcome-content h1 {
+        font-size: 1.75rem;
+    }
+
+    .stat-card {
+        padding: 1rem;
+    }
+
+    .stat-number {
+        font-size: 1.5rem;
+    }
+
+    .report-card, .performer-card, .activity-card {
+        margin-bottom: 1srem;
+    }
+
+    /* Mobile tweaks for increased legibility */
+    .admin-dashboard .report-card .card-header h3 { font-size: 1.9rem; }
+    .admin-dashboard .report-card .card-body { font-size: 9rem; }
+}
+
+/* Page-specific larger typography for admin charts */
+.admin-dashboard .report-card { font-size: 1.12rem; }
+.admin-dashboard .report-card .card-header h3 { font-size: 1.55rem; }
+.admin-dashboard .report-card .card-body { font-size: 1.9rem; }
+.admin-dashboard .report-card .card-body .btn { font-size: 1.9rem; }
+.admin-dashboard .status-name, .admin-dashboard .status-count { font-size: 2rem; }
+
+/* Improve chart canvas size and centered legend */
+#monthlyRevenuePie { max-width: 760px; margin: 0 auto; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    try {
+        const pieLabels = {{ monthly_revenue|map(attribute='month')|list|tojson }};
+        const pieValues = {{ monthly_revenue|map(attribute='revenue')|list|tojson }};
+
+        const canvas = document.getElementById('monthlyRevenuePie');
+        if (!canvas) {
+            console.warn('Monthly revenue pie canvas not found');
+            return;
+        }
+        const ctx = canvas.getContext('2d');
+        // Destroy previous chart instance if re-rendered in SPA-like dev reloads
+        if (window._monthlyRevenuePieChart) {
+            window._monthlyRevenuePieChart.destroy();
+        }
+
+        window._monthlyRevenuePieChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    label: 'Monthly Revenue',
+                    data: pieValues,
+                    backgroundColor: (function() {
+                        const palette = ['#059669','#10b981','#34d399','#60a5fa','#3b82f6','#8b5cf6','#f59e0b','#f97316','#ef4444','#f43f5e','#a3e635','#06b6d4'];
+                        return pieLabels.map((_, i) => palette[i % palette.length]);
+                    })(),
+                    borderColor: 'rgba(255,255,255,0.7)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 18 }, boxWidth: 18, padding: 12 }, align: 'center' },
+                    tooltip: { titleFont: { size: 17 }, bodyFont: { size: 16 }, padding: 10, callbacks: { label: function(ctx) { return '₹' + Number(ctx.parsed).toLocaleString(); } } }
+                }
+            }
+        });
+
+        // CSV Export for monthly revenue
+        const exportBtn = document.getElementById('exportMonthlyRevenueCsv');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', function() {
+                try {
+                    const rows = [['Month','Revenue']];
+                    for (let i = 0; i < pieLabels.length; i++) {
+                        rows.push([pieLabels[i], pieValues[i]]);
+                    }
+                    const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'monthly_revenue.csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                } catch (err) {
+                    console.error('Export CSV failed', err);
+                    showNotification('Export failed', 'error');
+                }
+            });
+        }
+    } catch (err) {
+        console.error('Failed to render monthly revenue pie chart', err);
+    }
+});
+</script>
+{% endblock %}

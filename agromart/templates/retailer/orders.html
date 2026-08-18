@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}My Orders{% endblock %}
+
+{% block page_heading %}
+    <h1 class="page-title">My Orders</h1>
+{% endblock %}
+
+{% block content %} 
+<table class="table full-orders-table">
+  <thead>
+    <tr>
+      <th>Order ID</th>
+      <th>Date</th>
+      <th>Trader</th>
+      <th>Items</th>
+      <th>Total</th>
+      <th>Status</th>
+      <th>Payment</th>
+      <th>Trader</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for order in orders %}
+  <tr>
+    <td>#{{ order.id }}</td>
+    <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+    <td>{{ order.trader.name }}<div class="muted">{{ order.trader.email }}</div></td> <!-- Displaying Trader -->
+    <td class="items-cell">
+      <div class="items-summary">{% for item in order.items %}{{ item.product.name }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+      <button class="btn btn-sm items-toggle" data-order="{{ order.id }}">Show Items</button>
+      <div class="items-full" id="items-{{ order.id }}">
+      <table class="inner-items-table">
+        <tbody>
+          {% for item in order.items %}
+          <tr>
+            <td style="width:80px;">{% if item.product.image_filename %}<img src="{{ url_for('static', filename='uploads/' + item.product.image_filename) }}" alt="{{ item.product.name }}" width="70">{% else %}No Image{% endif %}</td>
+            <td><strong>{{ item.product.name }}</strong><div class="muted">{{ item.product.description or 'No description' }}</div></td>
+            <td>{{ item.product.category }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>₹{{ "%.2f"|format(item.unit_price) }}</td>
+            <td>₹{{ "%.2f"|format(item.quantity * item.unit_price) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </td>
+    <td>₹{{ "%.2f"|format(order.total_amount) }}</td>
+    <td><span class="status status-{{ order.status.lower() }}">{{ order.status }}</span></td>
+    <td>{{ order.payment_status }} ({{ order.payment_method }})</td>
+    <td>
+      <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-sm btn-primary">View</a>
+      {% if order.status == 'Pending' %}
+      <form method="post" action="{{ url_for('orders.confirm_order', order_id=order.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Confirm this order?');">Confirm</button>
+      </form>
+      {% endif %}
+      {% if order.status == 'Pending' %}
+      <form method="post" action="{{ url_for('orders.cancel_order', order_id=order.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Cancel this order?');">Cancel</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9">No orders yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<script src="{{ url_for('static', filename='js/orders.js') }}"></script>
+{% endblock %}

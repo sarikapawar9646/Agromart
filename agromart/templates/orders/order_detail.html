@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order.id }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-header-row">
+        <div class="page-header-left">
+            <h1 class="page-title">My Orders</h1>
+            <p class="page-subtitle">Order #{{ order.id }}</p>
+        </div>
+        <div class="page-header-right">
+            {% if current_user.is_trader %}
+                <a href="{{ url_for('trader.my_orders') }}" class="btn btn-sm btn-secondary page-back">← Back to My Orders</a>
+            {% elif current_user.is_farmer %}
+                <a href="{{ url_for('farmer.farmer_orders') }}" class="btn btn-sm btn-secondary page-back">← Back to My Orders</a>
+            {% else %}
+                <a href="{{ url_for('main.index') }}" class="btn btn-sm btn-secondary page-back">← Back to My Orders</a>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+<div class="order-detail">
+    <div class="order-header">
+        <h2>Order #{{ order.id }}</h2>
+        <div class="order-meta">
+            <span class="status status-{{ order.status.lower() }}">{{ order.status }}</span>
+            <span class="date">{{ order.created_at.strftime('%B %d, %Y at %I:%M %p') }}</span>
+        </div>
+    </div>
+
+    <div class="order-info">
+        <div class="info-section">
+            <h3>Customer Information</h3>
+            <p><strong>Name:</strong> {{ order.trader.name }}</p>
+            <p><strong>Email:</strong> {{ order.trader.email }}</p>
+            <p><strong>Phone:</strong> {{ order.trader.phone or 'N/A' }}</p>
+            <p><strong>Address:</strong> {{ order.trader.address or 'N/A' }}</p>
+        </div>
+
+        <div class="info-section">
+            <h3>Order Summary</h3>
+            <p><strong>Total Amount:</strong><span class="amount">₹{{ "%.2f"|format(order.total_amount) }}</span></p>
+            <p><strong>GST:</strong><span class="amount">{% if order.invoice %}₹{{ "%.2f"|format(order.invoice.gst_amount) }}{% else %}-{% endif %}</span></p>
+            <p><strong>Payment Status:</strong> {{ order.payment_status }}</p>
+            <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+        </div>
+    </div>
+
+    <div class="order-items">
+        <h3>Order Items</h3>
+        <div class="items-list">
+            {% for item in order.items %}
+            <div class="item-card">
+                <div class="item-image">
+                    {% if item.product.image_filename %}
+                    <img src="{{ url_for('static', filename='uploads/' + item.product.image_filename) }}" alt="{{ item.product.name }}">
+                    {% else %}
+                    <div class="no-image">No Image</div>
+                    {% endif %}
+                </div>
+                <div class="item-details">
+                    <h4>{{ item.product.name }}</h4>
+                    <p class="description">{{ item.product.description or 'No description' }}</p>
+                    <p class="farmer">Farmer: {{ item.product.farmer.name }}</p>
+                    <p class="category">Category: {{ item.product.category }}</p>
+                    <div class="item-meta">
+                        <span>Quantity: {{ item.quantity }}</span>
+                        <span>Unit Price: ₹{{ "%.2f"|format(item.unit_price) }}</span>
+                        <span>Total: ₹{{ "%.2f"|format(item.quantity * item.unit_price) }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if current_user.is_trader and order.status == 'Pending' %}
+    <div class="order-actions">
+        <form method="post" action="{{ url_for('orders.confirm_order', order_id=order.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-success" aria-label="Confirm order" onclick="return confirm('Confirm this order?')">Confirm Order</button>
+        </form>
+        <form method="post" action="{{ url_for('orders.cancel_order', order_id=order.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger" aria-label="Cancel order" onclick="return confirm('Cancel this order?')">Cancel Order</button>
+        </form>
+    </div>
+    {% endif %}
+
+    {% if order.status == 'Confirmed' %}
+    <div class="order-actions">
+        <a href="{{ url_for('orders.view_invoice', order_id=order.id) }}" class="btn btn-primary" aria-label="View invoice">View Invoice</a>
+        <a href="{{ url_for('orders.download_invoice_pdf', order_id=order.id) }}" class="btn btn-secondary" aria-label="Download invoice PDF">Download PDF</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

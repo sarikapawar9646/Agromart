@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Products{% endblock %}
+
+{% block page_heading %}
+    <h1 class="page-title"><i class="fas fa-box"></i> Our Products</h1>
+    <p class="page-subtitle">Discover fresh, locally-sourced agricultural products</p>
+{% endblock %}
+
+{% block content %}
+<div class="container wide-container">
+
+    <!-- Search and Filter Section -->
+    <div class="filters-section">
+        <div class="search-filters">
+            <form method="get" class="filters-form">
+                <div class="search-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="q" placeholder="Search products..." value="{{ request.args.get('q', '') }}" class="search-input">
+                </div>
+
+                <div class="filter-group">
+                    <select name="category" class="filter-select">
+                        <option value="">All Categories</option>
+                        {% for cat in ['Vegetables', 'Fruits', 'Grains', 'Others'] %}
+                            <option value="{{ cat }}" {% if request.args.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-filter"></i>
+                    Filter
+                </button>
+
+                {% if request.args.get('q') or request.args.get('category') %}
+                    <a href="{{ url_for('main.product_list') }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i>
+                        Clear
+                    </a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Results Count -->
+        <div class="results-count">
+            <p>{{ products|length }} product{{ 's' if products|length != 1 else '' }} found</p>
+        </div>
+    </div>
+
+    <!-- Products Carousel -->
+    {% if products %}
+    <div class="product-carousel" aria-label="Product carousel">
+        <button class="carousel-control prev" aria-label="Previous products">◀</button>
+        <div class="carousel-track-wrapper">
+            <div class="carousel-track">
+                {% for product in products %}
+                <div class="carousel-item">
+                    <div class="product-card card">
+                        <div class="product-image-container">
+                            {% if product.image_filename %}
+                                <img src="{{ url_for('static', filename='uploads/' ~ product.image_filename) }}" alt="{{ product.name }}" class="product-image">
+                            {% else %}
+                                <div class="product-image-placeholder">
+                                    <i class="fas fa-image"></i>
+                                    <span>No Image</span>
+                                </div>
+                            {% endif %}
+
+                            <div class="product-badge">{{ product.category }}</div>
+
+                            <div class="product-actions-overlay">
+                                <a href="{{ url_for('main.product_detail', product_id=product.id) }}" class="btn btn-primary btn-sm">View</a>
+                                {% if current_user.is_authenticated and current_user.is_trader %}
+                                    <form method="post" action="{{ url_for('cart.add_to_cart', product_id=product.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-success btn-sm">Add to Cart</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="product-content">
+                            <h3 class="product-title"><a href="{{ url_for('main.product_detail', product_id=product.id) }}">{{ product.name }}</a></h3>
+                            <div class="product-meta">
+                                <div class="product-price"><span class="price-amount">₹{{ "%.2f"|format(product.price) }}</span></div>
+                                {% if product.average_rating %}
+                                    <div class="product-rating"><span class="rating-text">{{ "%.1f"|format(product.average_rating) }}</span></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <button class="carousel-control next" aria-label="Next products">▶</button>
+    </div>
+    <script src="{{ url_for('static', filename='js/carousel.js') }}"></script>
+
+    <!-- Load More Button (if needed for pagination) -->
+    <div class="load-more text-center" style="display: none;">
+        <button class="btn btn-outline-primary">
+            <i class="fas fa-plus"></i>
+            Load More Products
+        </button>
+    </div>
+
+    {% else %}
+    <!-- No Products Found -->
+    <div class="no-products card text-center">
+        <div class="no-products-icon">
+            <i class="fas fa-search"></i>
+        </div>
+        <h3>No products found</h3>
+        <p>We couldn't find any products matching your criteria.</p>
+        <div class="no-products-actions">
+            <a href="{{ url_for('main.product_list') }}" class="btn btn-primary">
+                <i class="fas fa-list"></i>
+                View All Products
+            </a>
+            {% if current_user.is_authenticated and current_user.is_farmer %}
+                <a href="{{ url_for('farmer.add_product') }}" class="btn btn-success">
+                    <i class="fas fa-plus"></i>
+                    Add Your Product
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

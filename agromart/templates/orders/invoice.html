@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Invoice - {{ invoice.bill_number }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}" media="print">
+{% endblock %}
+
+{% block content %}
+<div class="container wide-container">
+  <div class="page-header">
+    <h1>Invoice</h1>
+    <p>Bill Number: <strong>{{ invoice.bill_number }}</strong></p>
+  </div>
+
+  <div class="invoice-card">
+    <div class="invoice-header">
+      <div>
+        <p class="muted">Invoice Date: {{ invoice.created_at.strftime('%Y-%m-%d') }}</p>
+        <p>Order ID: #{{ order.id }}</p>
+        <p>Customer: {{ order.trader.name }} ({{ order.trader.email }})</p>
+      </div>
+      <div>
+        <h4>Total: ₹{{ "%.2f"|format(invoice.total) }}</h4>
+        <p>Status: {{ invoice.payment_status }}</p>
+      </div>
+    </div>
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in order.items %}
+        <tr>
+          <td>{{ item.product.name }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>₹{{ "%.2f"|format(item.unit_price) }}</td>
+          <td>₹{{ "%.2f"|format(item.quantity * item.unit_price) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="invoice-totals">
+      <p>Subtotal: ₹{{ "%.2f"|format(invoice.subtotal) }}</p>
+      <p>GST (5%): ₹{{ "%.2f"|format(invoice.gst_amount) }}</p>
+      <p>Delivery Charges: ₹{{ "%.2f"|format(invoice.delivery_charges) }}</p>
+      {% if invoice.discount and invoice.discount > 0 %}
+      <p>Discount: -₹{{ "%.2f"|format(invoice.discount) }}</p>
+      {% endif %}
+      <h3>Final Payable: ₹{{ "%.2f"|format(invoice.total) }}</h3>
+    </div>
+
+    <div class="invoice-actions" style="margin-top:1rem;">
+      <button class="btn btn-secondary" onclick="window.print()">Print</button>
+      <a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-outline">Back to Order</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header text-center">
+            <h2>🔐 Welcome Back</h2>
+            <p class="text-secondary">Sign in to your AgroMart account</p>
+        </div>
+
+        <div class="card-body">
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label" for="email">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control"
+                           placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control"
+                           placeholder="Enter your password" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary w-full">
+                        🔐 Sign In
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-footer text-center">
+            <p class="mb-2">Don't have an account?</p>
+            <div class="d-flex gap-2 justify-center flex-wrap">
+                <a href="{{ url_for('auth.register_farmer') }}" class="btn btn-success btn-sm">
+                    🌾 Register as Farmer
+                </a>
+                <a href="{{ url_for('auth.register_trader') }}" class="btn btn-primary btn-sm">
+                    🛒 Register as Trader
+                </a>
+            </div>
+            <hr />
+            <p class="mt-2 mb-1">Forgot password?</p>
+            <div class="d-flex gap-2 justify-center flex-wrap">
+                <a href="{{ url_for('auth.forgot_password', role='farmer') }}" class="btn btn-link btn-sm">
+                    🌾 Farmer Forgot Password
+                </a>
+                <a href="{{ url_for('auth.forgot_password', role='trader') }}" class="btn btn-link btn-sm">
+                    🛒 Trader Forgot Password
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

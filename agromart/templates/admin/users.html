@@ -1,0 +1,46 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Users{% endblock %}
+
+{% set page_title = 'Users' %}
+
+{% block content %}
+	<section>
+		<div class="card">
+			<h2><center>All Users</center> </h2>
+			{% if users and users|length > 0 %}
+				<table class="table">
+					<thead>
+						<tr>
+							<th>Name</th>
+							<th>Email</th>
+							<th>Role</th>
+							<th>Created</th>
+							<th>Status</th>
+							<th>Actions</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for user in users %}
+						<tr>
+							<td>{{ user.name }}</td>
+							<td>{{ user.email }}</td>
+							<td>{{ user.role|capitalize }}</td>
+							<td>{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '' }}</td>
+							<td>{{ 'Active' if user.is_active else 'Inactive' }}</td>
+							<td>
+								<form method="post" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" style="display:inline">
+									<button type="submit" class="btn">{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
+								</form>
+							</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			{% else %}
+				<p>No users found.</p>
+			{% endif %}
+		</div>
+	</section>
+{% endblock %}

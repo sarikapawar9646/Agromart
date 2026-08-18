@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Farmer Registration{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header text-center">
+            <h2>🌾 Join as a Farmer</h2>
+            <p class="text-secondary">Start selling your fresh produce directly to traders</p>
+            <p class="text-secondary" style="margin-top:0.5rem"><strong>Note:</strong> Registrations are accepted only from <strong>Solapur</strong> district. Your account will be active immediately after registration.</p>
+        </div>
+
+        <div class="card-body">
+            <form method="post" novalidate>
+                {% if form %}
+                    {{ form.hidden_tag() }}
+                    <div class="form-row">
+                        <div class="form-group">
+                            {{ form.name.label(class_='form-label') }}
+                            {{ form.name(class_='form-control', placeholder='Enter your full name') }}
+                            {% for e in form.name.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            {{ form.email.label(class_='form-label') }}
+                            {{ form.email(class_='form-control', placeholder='Enter your email address') }}
+                            {% for e in form.email.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="name">Full Name</label>
+                            <input type="text" id="name" name="name" class="form-control" placeholder="Enter your full name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="email">Email</label>
+                            <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email address" required>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.phone.label(class_='form-label') }}
+                        {{ form.phone(class_='form-control', placeholder='Enter your phone number') }}
+                        {% for e in form.phone.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form.address.label(class_='form-label') }}
+                        {{ form.address(class_='form-control', placeholder='Enter your farm address', rows='3') }}
+                        {% for e in form.address.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.village.label(class_='form-label') }}
+                        {{ form.village(class_='form-control', placeholder='Enter your village') }}
+                        {% for e in form.village.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form.taluka.label(class_='form-label') }}
+                        {{ form.taluka(class_='form-control') }}
+                        {% for e in form.taluka.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.district.label(class_='form-label') }}
+                        {{ form.district(class_='form-control') }}
+                        {% for e in form.district.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form.password.label(class_='form-label') }}
+                        {{ form.password(class_='form-control', placeholder='Create a strong password') }}
+                        {% for e in form.password.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                        <small class="form-text">Minimum 6 characters</small>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        {{ form.confirm.label(class_='form-label') }}
+                        {{ form.confirm(class_='form-control', placeholder='Confirm your password') }}
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    {{ form.submit(class_='btn btn-success w-full') }}
+                </div>
+            </form>
+        </div>
+
+        <div class="card-footer text-center">
+            <p class="mb-2">Already have an account?</p>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm">
+                🔐 Sign In
+            </a>
+            <p class="mt-2 mb-2">Want to buy products instead?</p>
+            <a href="{{ url_for('auth.register_trader') }}" class="btn btn-primary btn-sm">
+                🛒 Register as Trader
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

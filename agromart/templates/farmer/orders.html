@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}My Orders{% endblock %}
+
+{% block page_heading %}
+    <h1 class="page-title">My Orders</h1>
+    <p class="page-subtitle">Orders placed for your products by traders</p>
+{% endblock %}
+
+{% block content %}
+<div class="farmer-orders">
+
+    {% if orders %}
+    <div class="orders-table">
+        <table class="table full-orders-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Trader</th>
+                    <th>Items</th>
+                    <th>Date</th>
+                    <th class="amount">Total</th>
+                    <th>Status</th>
+                    <th>Bill</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order_data in orders %}
+                {% set order = order_data['order'] %}
+                {% set items = order_data['items'] %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>{{ order.trader.name }}<div class="muted">{{ order.trader.email }}</div></td>
+                    <td class="items-cell">
+                        <div class="items-summary">{% for item in items %}{{ item.product.name }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+                        <button class="btn btn-sm items-toggle" data-order="{{ order.id }}">Show Items</button>
+                        <div class="items-full" id="items-{{ order.id }}">
+                        <table class="inner-items-table">
+                            <tbody>
+                                {% for item in items %}
+                                <tr id="order-{{ order.id }}">
+                                    <td style="width:80px;">{% if item.product.image_filename %}<img src="{{ url_for('static', filename='uploads/' + item.product.image_filename) }}" alt="{{ item.product.name }}" width="70">{% else %}No Image{% endif %}</td>
+                                    <td><strong>{{ item.product.name }}</strong><div class="muted">{{ item.product.description or 'No description' }}</div></td>
+                                    <td>{{ item.product.category }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>₹{{ "%.2f"|format(item.unit_price) }}</td>
+                                    <td>₹{{ "%.2f"|format(item.quantity * item.unit_price) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        </div>
+                    </td>
+                    <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="amount">₹{{ "%.2f"|format(order.total_amount) }}</td>
+                    <td><span class="status status-{{ order.status.lower() }}">{{ order.status }}</span></td>
+                    <td>
+                        {% if order.invoice or order.status == 'Confirmed' %}
+                            <a href="{{ url_for('orders.view_invoice', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">View Bill</a>
+                        {% endif %}
+                        <!--<a href="{{ url_for('orders.order_detail', order_id=order.id) }}" class="btn btn-sm btn-primary">View</a>
+                        {% if order.status in ['Pending', 'Confirmed'] %}
+                        <a href="{{ url_for('farmer.farmer_orders') }}#order-{{ order.id }}" class="btn btn-sm btn-secondary">Jump to Items</a>
+                        {% endif %}-->
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h2>No orders yet</h2>
+        <p>When traders place orders for your products, they will appear here.</p>
+    </div>
+    {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/orders.js') }}"></script>
+{% endblock %}

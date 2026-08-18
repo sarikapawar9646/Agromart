@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Manage Products{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h2>Manage Products</h2>
+  <p>Admin can activate/deactivate or delete products.</p>
+</div>
+<div class="table-container">
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Image</th>
+        <th>Name</th>
+        <th>Farmer</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Qty</th>
+        <th>Status</th>
+        <th>Created</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for product in products %}
+      <tr>
+        <td>
+          {% if product.image_filename %}
+            <img src="{{ url_for('static', filename='uploads/' + product.image_filename) }}" alt="{{ product.name }}" style="height:42px; width:50px; border-radius:4px;">
+          {% else %}
+            <div class="muted">No Image</div>
+          {% endif %}
+        </td>
+        <td>{{ product.name }}</td>
+        <td>{{ product.farmer.name }}</td>
+        <td>{{ product.category }}</td>
+        <td>₹{{ "%.2f"|format(product.price) }}</td>
+        <td>{{ product.quantity_available }}</td>
+        <td>{{ 'Active' if product.is_active else 'Inactive' }}</td>
+        <td>{{ product.created_at.strftime('%b %d, %Y') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.toggle_product', product_id=product.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-warning">{{ 'Deactivate' if product.is_active else 'Activate' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.delete_product', product_id=product.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this product?');">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9">No products yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

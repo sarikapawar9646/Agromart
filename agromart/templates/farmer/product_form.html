@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit' if product else 'Add' }} Product{% endblock %}
+{% block content %}
+<div class="form-container">
+    <div class="card">
+        <div class="card-header text-center">
+            <h2>🌾 {{ 'Edit' if product else 'Add' }} Product</h2>
+            <p class="text-secondary">{{ 'Update your product details' if product else 'List your fresh produce for sale' }}</p>
+        </div>
+
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="name">📦 Product Name</label>
+                        <input type="text" id="name" name="name" class="form-control"
+                               value="{{ product.name if product }}" required
+                               placeholder="Enter product name">
+                        <small class="form-text">Choose a clear, descriptive name for your product</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="category">📂 Category</label>
+                        <select id="category" name="category" class="form-control" required>
+                            <option value="" disabled {% if not product %}selected{% endif %}>Select a category</option>
+                            {% for cat in ['Vegetables', 'Fruits', 'Grains', 'Others'] %}
+                                <option value="{{ cat }}" {% if product and product.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="form-text">Help customers find your product easily</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="description">📝 Description</label>
+                    <textarea id="description" name="description" class="form-control" rows="4"
+                              placeholder="Describe your product, its quality, freshness, and any special features">{{ product.description if product }}</textarea>
+                    <small class="form-text">Provide detailed information to attract buyers</small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="price">💰 Price (₹ per kg)</label>
+                        <input type="number" id="price" step="0.01" min="0" name="price"
+                               class="form-control" value="{{ product.price if product }}"
+                               required placeholder="0.00">
+                        <small class="form-text">Set a competitive price for your product</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="quantity">📊 Available Quantity (kg)</label>
+                        <input type="number" id="quantity" min="50" name="quantity"
+                               class="form-control" value="{{ product.quantity_available if product }}"
+                               required placeholder="Minimum 50 kg">
+                        <small class="form-text">Minimum quantity is 50 kg for Fruits/Grains/Vegetables, 100 kg for others</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="image">📸 Product Image</label>
+                    <div class="file-upload">
+                        <input type="file" id="image" name="image" accept="image/*" onchange="previewImage(this)">
+                        <div class="file-upload-area">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Click to upload or drag and drop</p>
+                            <small>JPG, PNG, GIF up to 5MB</small>
+                        </div>
+                    </div>
+                    <div id="image-preview" class="image-preview" style="display: none;">
+                        <img id="preview-img" src="" alt="Image preview">
+                        <button type="button" onclick="removeImage()" class="btn btn-danger btn-sm">
+                            <i class="fas fa-times"></i> Remove
+                        </button>
+                    </div>
+                    {% if product and product.image_filename %}
+                    <div class="current-image">
+                        <p>Current image:</p>
+                        <img src="{{ url_for('static', filename='uploads/' ~ product.image_filename) }}" alt="Current product image">
+                    </div>
+                    {% endif %}
+                    <small class="form-text">Upload a high-quality image of your product to attract more buyers</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary w-full">
+                        <i class="fas fa-save"></i>
+                        {{ 'Update Product' if product else 'Add Product' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card-footer text-center">
+            <a href="{{ url_for('farmer.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% block title %}Shopping Cart{% endblock %}
+{% block content %}
+<div class="container wide-container">
+    <div class="cart-header">
+        <h1><i class="fas fa-shopping-cart"></i> Your Shopping Cart</h1>
+        {% if cart_items %}
+        <p class="cart-summary">{{ cart_items|length }} item{{ 's' if cart_items|length != 1 else '' }} in your cart</p>
+        {% endif %}
+    </div>
+
+    {% if cart_items %}
+    <div class="cart-content">
+        <div class="cart-items">
+            {% for item in cart_items %}
+            <div class="cart-item card">
+                <div class="item-image">
+                    {% if item.product.image_filename %}
+                        <img src="{{ url_for('static', filename='uploads/' ~ item.product.image_filename) }}"
+                             alt="{{ item.product.name }}">
+                    {% else %}
+                        <div class="no-image">
+                            <i class="fas fa-image"></i>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="item-details">
+                    <h3 class="item-title">
+                        <a href="{{ url_for('main.product_detail', product_id=item.product.id) }}">{{ item.product.name }}</a>
+                    </h3>
+                    <p class="item-category">{{ item.product.category }}</p>
+                    <p class="item-price">₹{{ "%.2f"|format(item.product.price) }} per kg</p>
+                </div>
+
+                <div class="item-quantity">
+                    <form method="post" action="{{ url_for('cart.update_cart_item', item_id=item.id) }}" class="quantity-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="quantity-controls">
+                            <button type="button" class="qty-btn" onclick="changeQuantity(this, -1)">-</button>
+                            <input type="number" name="quantity" min="50" value="{{ item.quantity }}" class="qty-input" onchange="this.form.submit()">
+                            <button type="button" class="qty-btn" onclick="changeQuantity(this, 1)">+</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="item-subtotal">
+                    <p class="subtotal-amount">₹{{ "%.2f"|format(item.product.price * item.quantity) }}</p>
+                </div>
+
+                <div class="item-actions">
+                    <form method="post" action="{{ url_for('cart.remove_cart_item', item_id=item.id) }}" class="remove-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Remove this item from cart?')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="cart-summary-sidebar card">
+            <h3>Order Summary</h3>
+            <div class="summary-row">
+                <span>Subtotal ({{ cart_items|length }} item{{ 's' if cart_items|length != 1 else '' }})</span>
+                <span>₹{{ "%.2f"|format(total) }}</span>
+            </div>
+            <div class="summary-row">
+                <span>Delivery Fee</span>
+                <span>₹50.00</span>
+            </div>
+            <hr>
+            <div class="summary-row total-row">
+                <span><strong>Total</strong></span>
+                <span><strong>₹{{ "%.2f"|format(total + 50) }}</strong></span>
+            </div>
+
+            {% if checkout %}
+            <form method="post" class="checkout-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="payment_method">
+                        <i class="fas fa-credit-card"></i>
+                        Payment Method
+                    </label>
+                    <select id="payment_method" name="payment_method" required>
+                        <option value="COD">Cash on Delivery</option>
+                        <option value="Online">Online Payment (Mock)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="delivery_address">
+                        <i class="fas fa-map-marker-alt"></i>
+                        Delivery Address
+                    </label>
+                    <textarea id="delivery_address" name="delivery_address" rows="3" placeholder="Enter your delivery address" required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="fas fa-check"></i>
+                    Confirm Order
+                </button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('cart.checkout') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-credit-card"></i>
+                Proceed to Checkout
+            </a>
+            {% endif %}
+
+            <a href="{{ url_for('main.product_list') }}" class="btn btn-outline-primary btn-lg">
+                <i class="fas fa-arrow-left"></i>
+                Continue Shopping
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-cart card text-center">
+        <div class="empty-cart-icon">
+            <i class="fas fa-shopping-cart"></i>
+        </div>
+        <h3>Your cart is empty</h3>
+        <p>Add some fresh produce to get started!</p>
+        <a href="{{ url_for('main.product_list') }}" class="btn btn-primary">
+            <i class="fas fa-shopping-bag"></i>
+            Browse Products
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.cart-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.cart-header h1 {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.cart-summary {
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+}
+
+.cart-content {
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 2rem;
+    align-items: start;
+}
+
+.cart-items {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.cart-item {
+    display: grid;
+    grid-template-columns: 100px 1fr 150px 120px 50px;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+}
+
+.item-image img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.no-image {
+    width: 80px;
+    height: 80px;
+    background: var(--bg-tertiary);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+}
+
+.item-title {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.item-title a {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.item-title a:hover {
+    color: var(--primary-color);
+}
+
+.item-category {
+    color: var(--text-secondary);
+    margin: 0.25rem 0;
+    font-size: 0.9rem;
+}
+
+.item-price {
+    color: var(--primary-color);
+    font-weight: 600;
+    margin: 0;
+}
+
+.quantity-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.qty-btn {
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.qty-btn:hover {
+    background: var(--bg-secondary);
+}
+
+.qty-input {
+    width: 60px;
+    text-align: center;
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.subtotal-amount {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.cart-summary-sidebar {
+    padding: 1.5rem;
+    position: sticky;
+    top: 2rem;
+}
+
+.cart-summary-sidebar h3 {
+    margin-top: 0;
+    color: var(--text-primary);
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.total-row {
+    font-size: 1.2rem;
+    color: var(--text-primary);
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.checkout-form {
+    margin-top: 1.5rem;
+}
+
+.empty-cart {
+    padding: 3rem;
+    text-align: center;
+}
+
+.empty-cart-icon {
+    font-size: 4rem;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+}
+
+.empty-cart h3 {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .cart-content {
+        grid-template-columns: 1fr;
+    }
+
+    .cart-item {
+        grid-template-columns: 80px 1fr;
+        grid-template-rows: auto auto;
+        gap: 0.5rem;
+    }
+
+    .item-quantity, .item-subtotal, .item-actions {
+        grid-column: span 2;
+        justify-self: center;
+    }
+
+    .item-quantity {
+        order: 3;
+    }
+
+    .item-subtotal {
+        order: 4;
+    }
+
+    .item-actions {
+        order: 5;
+    }
+}
+</style>
+
+<script>
+function changeQuantity(btn, change) {
+    const input = btn.parentElement.querySelector('.qty-input');
+    const newValue = parseInt(input.value) + change;
+    if (newValue >= 1) {
+        input.value = newValue;
+        input.form.submit();
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+
+*.db
+*.db.bak*
+*.sqlite
+*.sqlite3
+
+.env
+venv/
+.venv/

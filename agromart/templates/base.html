@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroMart - {% block title %}{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>">    {% block head %}{% endblock %}</head>
+<body>
+    {% include 'layout/navbar.html' %}
+
+    <header class="page-header">
+        <div class="container">
+            {% block page_heading %}
+                {% set _title = self.title() | trim %}
+                {% if _title %}
+                    <h1 class="page-title">{{ _title }}</h1>
+                {% elif page_title %}
+                    <h1 class="page-title">{{ page_title }}</h1>
+                {% endif %}
+            {% endblock %}
+        </div>
+    </header>
+
+    <main class="container">
+        {% include 'layout/flash_messages.html' %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // Mobile menu toggle removed (no hamburger).
+
+        // Add loading states to forms
+        document.addEventListener('DOMContentLoaded', function() {
+            // Remove `no-js` class to enable JS-driven UI like carousel
+            document.documentElement.classList.remove('no-js');
+            document.documentElement.classList.add('js');
+
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function() {
+                    const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.classList.add('loading');
+                        submitBtn.disabled = true;
+                    }
+                });
+            });
+        });
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+    <!-- Chart.js for dashboard charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

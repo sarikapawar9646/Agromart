@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Trader Dashboard{% endblock %}
+
+{% block page_heading %}
+    <h1 class="page-title">🛍️ Trader Dashboard</h1>
+    <p class="page-subtitle text-secondary">Browse products, manage your cart, and track your orders</p>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <!-- header moved to page header -->
+
+    <div class="dashboard-content">
+        {% include 'trader/dashboard_content.html' %}
+    </div>
+</div>
+{% endblock %}

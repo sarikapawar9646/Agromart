@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Trader Dashboard{% endblock %}
+
+{% block content %}
+<div class="trader-dashboard">
+    <div class="dashboard-header">
+        <div class="container wide-container">
+            <h1>Trader Dashboard</h1>
+            <p>Manage and view your orders</p>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+        <div class="container wide-container">
+            <!-- migrated from legacy retailer dashboard -->
+            {% include 'trader/dashboard_content.html' %}
+        </div>
+    </div>
+</div>
+{% endblock %}

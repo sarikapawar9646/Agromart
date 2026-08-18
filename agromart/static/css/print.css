@@ -1,0 +1,20 @@
+/* Print styles for invoices */
+@media print {
+  /* Clean page */
+  body, html { background: #fff !important; color: #000 !important; }
+  /* Hide navigation and UI chrome */
+  .navbar, .page-header, .flash-container, .invoice-actions, .btn, .user-menu { display: none !important; }
+  /* Ensure container uses full width and no shadows */
+  .container, .main, .main-content { max-width: 100% !important; width: 100% !important; padding: 0 !important; box-shadow: none !important; background: #fff !important; }
+  .invoice-card { padding: 0.5rem 0; border-radius: 0; margin: 0; border: 1px solid #000; box-shadow: none; }
+  /* Tables should be clean and legible */
+  table { width: 100%; border-collapse: collapse; color: #000; }
+  th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+  thead th { background: #f2f2f2; }
+  /* Avoid page breaks inside invoice rows */
+  tr { page-break-inside: avoid; }
+  /* Use larger, printer-friendly fonts */
+  h1, h2, h3 { color: #000; }
+  h1 { font-size: 24pt; }
+  p, td, th { font-size: 11pt; }
+}
